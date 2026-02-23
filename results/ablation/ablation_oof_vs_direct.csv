@@ -1,0 +1,17 @@
+variant,dataset,f1_mean
+OOF-3fold,kernellog,0.8109753785805338
+Direct,kernellog,0.8122122376449898
+OOF-3fold,kaggle_solar,0.9759951643983731
+Direct,kaggle_solar,0.9779514320962782
+OOF-3fold,pvdaq_nrel,0.984552962135383
+Direct,pvdaq_nrel,0.9834467503624893
+OOF-3fold,opsd_europe,0.8014598876438732
+Direct,opsd_europe,0.8006621452123991
+OOF-3fold,pv_fault,0.7253177782824867
+Direct,pv_fault,0.7284083911729643
+OOF-3fold,solar_ts_benchmark,0.8723491070641414
+Direct,solar_ts_benchmark,0.8723491070641414
+OOF-3fold,pvdaq_2107,0.8579642527013416
+Direct,pvdaq_2107,0.8561597172003592
+OOF-3fold,gefcom2014,0.7630097422182617
+Direct,gefcom2014,0.7630097422182617

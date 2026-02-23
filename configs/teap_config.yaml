@@ -1,0 +1,158 @@
+# TEAP: Transformer-Enhanced Anomaly Predictor Configuration
+# For Solar PV Early Anomaly Detection
+
+# ============================================================
+# Model Architecture
+# ============================================================
+model:
+  # Input/Output dimensions
+  input_size: 4              # Number of input features (auto-detected from data)
+  seq_length: 24             # Input sequence length (hours)
+  n_classes: 4               # Number of anomaly classes (Normal, Low, HighVar, Anomaly)
+
+  # Core dimensions
+  hidden_size: 128           # Hidden layer dimension
+  latent_size: 64            # VAE latent space dimension
+
+  # Transformer settings
+  n_heads: 8                 # Number of attention heads
+  n_encoder_layers: 4        # Number of transformer encoder layers
+  n_decoder_layers: 2        # Number of decoder layers
+
+  # Multi-scale CNN
+  dilations: [1, 2, 4]       # Dilation rates for multi-scale feature extraction
+  kernel_size: 3             # Convolution kernel size
+
+  # Regularization
+  dropout: 0.1               # Dropout probability
+  pooling_type: 'attention'  # Temporal pooling: 'mean', 'max', 'last', 'attention'
+
+  # Future prediction
+  prediction_horizons: [1, 6, 12, 24]  # Prediction horizons (time steps ahead)
+
+
+# ============================================================
+# Training Configuration
+# ============================================================
+training:
+  # Optimization
+  batch_size: 256
+  learning_rate: 0.0001      # 1e-4
+  weight_decay: 0.0001       # L2 regularization
+  max_grad_norm: 1.0         # Gradient clipping
+
+  # Schedule
+  epochs: 100
+  warmup_epochs: 5           # Linear warmup epochs
+  scheduler: 'cosine'        # 'cosine', 'step', 'onecycle'
+  scheduler_T_max: 100       # For cosine annealing
+
+  # Early stopping
+  early_stopping_patience: 10
+  min_delta: 0.001
+
+  # Checkpointing
+  save_best_only: true
+  save_every_n_epochs: 10
+
+
+# ============================================================
+# Loss Function Weights
+# ============================================================
+loss:
+  # Multi-task loss weights
+  w_recon: 1.0               # Reconstruction loss weight
+  w_kl: 0.01                 # KL divergence weight (beta-VAE)
+  w_cls: 1.0                 # Classification loss weight
+  w_future: 0.5              # Future prediction loss weight
+  w_contrast: 0.1            # Contrastive loss weight
+
+  # Focal loss settings
+  focal_gamma: 2.0           # Focusing parameter for class imbalance
+  label_smoothing: 0.0       # Label smoothing factor
+
+  # Contrastive loss settings
+  temperature: 0.5           # Temperature for contrastive loss
+
+
+# ============================================================
+# Data Configuration
+# ============================================================
+data:
+  # Dataset settings
+  max_samples: 20000         # Maximum samples to use
+  train_ratio: 0.8           # Train/validation split ratio
+
+  # Cross-validation
+  n_splits: 5                # Number of CV folds
+  gap_ratio: 0.05            # Gap between train and test (prevent leakage)
+  split_strategy: 'purged'   # 'purged', 'blocked', 'expanding', 'sliding'
+
+  # Preprocessing
+  scale_features: true       # StandardScaler normalization
+
+  # Augmentation (for training)
+  use_augmentation: true
+  jitter_sigma: 0.03         # Gaussian noise sigma
+  scaling_sigma: 0.1         # Amplitude scaling sigma
+  time_warp_sigma: 0.2       # Time warping sigma
+
+
+# ============================================================
+# Dataset-Specific Configurations
+# ============================================================
+datasets:
+  kernellog:
+    features: ['i_out (A)', 'v_in (V)', 'v_out (V)', 'p (W)']
+    n_panels: 30             # Number of panels to use
+    resample_freq: '1H'      # Resampling frequency
+
+  kaggle_solar:
+    features: ['DC_POWER', 'AC_POWER', 'DAILY_YIELD', 'efficiency']
+    n_inverters: 5           # Number of inverters to use
+
+  pvdaq_nrel:
+    n_features: 10           # Number of features to use
+
+  opsd_europe:
+    n_features: 10           # Number of features to use
+
+  pv_fault:
+    seq_length: 12           # Shorter sequence for this dataset
+
+
+# ============================================================
+# Experiment Settings
+# ============================================================
+experiment:
+  seed: 42                   # Random seed for reproducibility
+  num_workers: 4             # DataLoader workers
+  pin_memory: true           # Pin memory for GPU transfer
+
+  # Logging
+  log_every_n_steps: 100
+  verbose: true
+
+  # Evaluation
+  eval_during_training: true
+  eval_every_n_epochs: 5
+
+
+# ============================================================
+# Hardware
+# ============================================================
+hardware:
+  device: 'auto'             # 'auto', 'cuda', 'cpu', 'mps'
+  mixed_precision: false     # FP16 training (not recommended for small models)
+  distributed: false         # Multi-GPU training
+
+
+# ============================================================
+# Paths
+# ============================================================
+paths:
+  work_dir: '.'                          # Override via MESA_WORK_DIR env var
+  data_dir: '../data'                    # Override via KERNELLOG_DATA_DIR env var
+  solar_benchmark_dir: './solar_benchmark_data'  # Override via SOLAR_DATA_DIR env var
+  result_dir: './experiment_results_teap'
+  model_save_dir: './experiment_results_teap/models'
